@@ -1,0 +1,47 @@
+services:
+  auth-api:
+    image: auth-api
+    build:
+      context: ./auth-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${DB_NAME}
+      - SPRING_DATASOURCE_USERNAME=${DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=true
+      - AUTHAPI_APP_SECRET=${SECRET}
+      - AUTHAPI_APP_LIFETIME=3600000
+    ports:
+      - "8080:8080"
+  data-api:
+    image: data-api
+    build:
+      context: ./data-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - INTERNAL_TOKEN=${INTERNAL_TOKEN}
+    ports:
+      - "8081:8081"
+  db:
+    image: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
